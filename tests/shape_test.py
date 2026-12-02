@@ -57,3 +57,29 @@ def test_shape_coordinate_indexing(real_shape_information):
     assert shape_matrix.shape == shape.shape+coordinates.shape
     assert np.allclose(shape_matrix, truth_matrix)
     assert np.allclose(negative_shape_matrix,-truth_matrix)
+
+def test_compute_frf_complex_modal_a():
+    M = np.diag([1.0, 1.5, 0.8])
+    K = np.array([[4e5, -2e5, 0], [-2e5, 5e5, -3e5], [0, -3e5, 3e5]])
+    C = np.diag([40.0, 0, 0])
+    S = np.block([[np.zeros((3, 3)), np.eye(3)], [-np.linalg.solve(M, K), -np.linalg.solve(M, C)]])
+    lam, V = np.linalg.eig(S)
+    keep = np.flatnonzero(lam.imag > 0)
+    lam, psi = lam[keep], V[:3, keep]
+    modal_a = np.array([p @ (2 * l * M + C) @ p for l, p in zip(lam, psi.T)])
+    dofs = sdpy.coordinate_array(string_array=['1X+', '2X+', '3X+'])
+    shapes = sdpy.shape_array(dofs, psi.T, np.abs(lam) / (2 * np.pi), -lam.real / np.abs(lam), modal_a)
+    freq = np.linspace(0.5, 150.0, 200)
+    frf = shapes.compute_frf(freq, dofs, dofs, displacement_derivative=0)
+    exact = np.array([np.linalg.inv(K - w**2 * M + 1j * w * C) for w in 2 * np.pi * freq])
+    assert np.allclose(np.moveaxis(frf.ordinate, -1, 0), exact, rtol=0, atol=1e-10 * np.abs(exact).max())
+
+def test_write_complex_shape_to_unv(tmp_path):
+    dofs = sdpy.coordinate_array(string_array=['1X+', '1Y+', '1Z+', '1RX+', '1RY+', '1RZ+'])
+    shapes = sdpy.shape_array(dofs, np.arange(1, 7)[None] * (1 + 2j), [20.0], [0.02], [1.0])
+    shapes.write_to_unv(str(tmp_path / 'shape.unv'))
+    lines = open(str(tmp_path / 'shape.unv')).read().splitlines()
+    assert lines[7].split()[5] == '6'
+    eigenvalue, modal_a, modal_b = (complex(float(a), float(b)) for a, b in zip(lines[9].split()[::2], lines[9].split()[1::2]))
+    assert np.isclose(eigenvalue, -modal_b / modal_a)
+    assert np.allclose(sdpy.ShapeArray.load(str(tmp_path / 'shape.unv')).shape_matrix, shapes.shape_matrix)
