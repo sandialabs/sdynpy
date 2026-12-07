@@ -54,6 +54,7 @@ import pandas as pd
 import openpyxl
 import warnings
 from scipy.io import savemat as scipy_savemat
+import os
 
 try:
     repr(pv.GPUInfo())
