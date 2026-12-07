@@ -25,4 +25,4 @@ By contributing to this software project, you are agreeing to the following term
 - You agree your contributions are submitted under the GPL3 license.
 - You represent you are authorized to make the contributions and grant the license.
   - If your employer has rights to intellectual property that includes your contributions, you represent that you have received permission to make contributions and grant the required license on behalf of that employer.
-  - If you have used AI tools to aid in producing your contribution, you represent that no terms or conditions are imposed by those tools, and you are authorized to make contributions and grant the license.
+  - If you have used AI or other tools to aid in producing your contribution, you represent that there are no terms or conditions imposed by those tools that would disallow you from making contributions and granting the license.
