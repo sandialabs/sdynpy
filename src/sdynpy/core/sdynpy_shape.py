@@ -525,7 +525,7 @@ class ShapeArray(sdynpy_array.SdynpyArray):
         if self.is_complex():
             poles = -damping_ratios*angular_natural_frequencies + 1j*np.sqrt(1-damping_ratios**2)*angular_natural_frequencies
             denominator = 1/(modal_mass*(1j*angular_frequencies[:, np.newaxis] - poles))  # nf x nm
-            denominator_conj = 1/(modal_mass*(1j*angular_frequencies[:, np.newaxis] - poles.conjugate()))  # nf x nm
+            denominator_conj = 1/(modal_mass.conjugate()*(1j*angular_frequencies[:, np.newaxis] - poles.conjugate()))  # nf x nm
             frf_ordinate = (np.einsum('mo,mi,fm->oif', response_shape_matrix, reference_shape_matrix, denominator) +
                             np.einsum('mo,mi,fm->oif', response_shape_matrix.conjugate(), reference_shape_matrix.conjugate(), denominator_conj))
         else:
@@ -916,14 +916,12 @@ class ShapeArray(sdynpy_array.SdynpyArray):
             else:
                 if shape.modal_mass.real*1e-8 < shape.modal_mass.imag:
                     raise NotImplementedError("I don't know what modal mass is for a complex mode")
-                reals = [(-shape.damping * shape.frequency * 2 * np.pi).real,  # Real part of eigenvalue
-                         # Imaginary part of eigenvalue
-                         (shape.frequency * 2 * np.pi * np.sqrt(1 - shape.damping**2)).real,
-                         shape.modal_mass.real,  # Real modal mass
-                         shape.modal_mass.imag,  # Imaginary modal mass
-                         0.0,
-                         0.0,
-                         ]  # I don't actually know what modal a and modal b are...
+                eigenvalue = complex((-shape.damping * shape.frequency * 2 * np.pi).real,
+                                     (shape.frequency * 2 * np.pi * np.sqrt(1 - shape.damping**2)).real)
+                modal_b = -eigenvalue * complex(shape.modal_mass)  # first order problem: eigenvalue = -B/A
+                reals = [eigenvalue.real, eigenvalue.imag,
+                         shape.modal_mass.real, shape.modal_mass.imag,
+                         modal_b.real, modal_b.imag]
             shape_unv.append(dataset_55.Sdynpy_UFF_Dataset_55(
                 shape.comment1, shape.comment2, shape.comment3, shape.comment4, shape.comment5,
                 1, 3 if is_complex else 2, 3 if is_six_dof else 2, specific_data_type, 5 if is_complex else 2,

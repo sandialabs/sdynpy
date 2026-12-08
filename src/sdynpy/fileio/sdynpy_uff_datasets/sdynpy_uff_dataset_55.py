@@ -698,10 +698,7 @@ class Sdynpy_UFF_Dataset_55:
         return_string = ''
         # See how many values are in each node
         nodes = [key for key in self.node_data_dictionary.keys()]
-        if self.data_type == 5:
-            num_data = int(len(self.node_data_dictionary[nodes[0]]) // 2)
-        else:
-            num_data = int(len(self.node_data_dictionary[nodes[0]]))
+        num_data = int(len(self.node_data_dictionary[nodes[0]]))
         return_string += write_uff_line(['NONE' if self.idline1 == '' else self.idline1,
                                          'NONE' if self.idline2 == '' else self.idline2,
                                          'NONE' if self.idline3 == '' else self.idline3,
