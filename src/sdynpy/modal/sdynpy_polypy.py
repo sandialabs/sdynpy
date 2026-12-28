@@ -140,9 +140,11 @@ class PolyPy:
             spoles = -1 / sample_time * np.log(zpoles)
             Lr = V[-num_input:]
             keep_poles = (np.imag(spoles) > 0) & (np.real(spoles) < 0)
-            poles = spoles[keep_poles]
+            # The fit was shifted down by omega0 along the frequency axis, so only the
+            # imaginary part of the poles shifts back up
+            poles = spoles[keep_poles] + 1j * omega0
             Lr = Lr[:, keep_poles]
-            omgr = abs(poles) + omega0
+            omgr = abs(poles)
             zetar = -np.real(poles) / omgr
             isort = np.argsort(omgr)
             omgr = omgr[isort]
