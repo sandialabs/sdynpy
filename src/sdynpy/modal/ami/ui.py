@@ -8,7 +8,7 @@ an :class:`AMIUI`.  This mirrors the MATLAB code, where buttons are created and
   answers prompts with ``input()``).
 - :class:`ScriptedUI` - answers from a list or a callback, for automated tests
   and batch runs.
-- ``amip.gui.QtUI`` - the Qt GUI (same layout as the MATLAB figure).
+- ``sdynpy.modal.ami.gui.QtUI`` - the Qt GUI (same layout as the MATLAB figure).
 """
 
 import re

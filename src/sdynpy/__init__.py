@@ -45,7 +45,7 @@ from .signal_processing import (
 )
 from .modal import (PolyPy, SMAC, PolyPy_GUI, SMAC_GUI, compute_residues,
                     compute_shapes, SignalProcessingGUI, ColoredCMIF,
-                    read_modal_fit_data, ModalTest)
+                    read_modal_fit_data, ModalTest, AMI, AMI_GUI, AMISettings)
 from . import doc
 
 # Pull things in for easier access

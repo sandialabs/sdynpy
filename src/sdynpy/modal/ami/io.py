@@ -1,4 +1,4 @@
-"""File input/output for AMI: UFF loading and MATLAB-compatible restart files.
+"""File input/output for AMI: MATLAB-compatible restart files.
 
 MATLAB interchange uses a struct named ``AMIS`` with fields D, M and S (written
 by the MATLAB ami_save.m and read by ami_restart.m).  Index fields are 1-based
@@ -17,27 +17,6 @@ from .utils import as3d
 _INDEX_FIELDS_M = ('m_bands', 'zero_pts')
 _INDEX_FIELDS_SUB = ('fit_band', 'lbub')
 _SKIP_D = ('X', 'Xc', 'X_sum', 'X_MIR', 'ws_MIR', 'wsplot_MIR')
-
-
-def load_uff(path):
-    """Load FRFs (dataset 58) from a UFF/UNV file and form the FRF matrix.
-
-    Uses sdynpy to read the file and byusdrg.uffFRFMatrix to assemble it.
-
-    Returns
-    -------
-    H : ndarray, (Nf, No, Ni)
-    ws : ndarray, (Nf,)  rad/s
-    rsps, refs : byusdrg ChannelSet
-        Response and reference node/direction and names (e.g. '+3z').
-    """
-    from sdynpy.fileio.sdynpy_uff import readunv
-    from byusdrg import uffFRFMatrix
-    data = readunv(str(path), datasets=[58])
-    if 58 not in data or not len(data[58]):
-        raise ValueError(f'No FRF datasets (type 58) found in {path}')
-    H, ws, rsps, refs = uffFRFMatrix(data[58])
-    return as3d(H), np.asarray(ws).ravel(), rsps, refs
 
 
 # ------------------------------------------------------------------ export
@@ -119,14 +98,14 @@ def _from_mat(v):
     return v
 
 
-def from_matlab(AMIS, ui=None):
-    """Create an AMIOBJ from a MATLAB AMIS struct (as loaded by scipy)."""
+def from_matlab(AMIS, ui=None, cls=None):
+    """Create an AMIOBJ (or an instance of cls) from a MATLAB AMIS struct (as loaded by scipy)."""
     from .ami import AMIOBJ, Struct
     if isinstance(AMIS, _Wrap):
         s = Struct(**{k: _from_mat(getattr(AMIS, k)) for k in AMIS._fieldnames})
     else:
         s = _from_mat(AMIS)
-    obj = AMIOBJ()
+    obj = (AMIOBJ if cls is None else cls)()
     D, M = s.D, s.get('M', Struct())
     D.H = as3d(np.asarray(D.H)).astype(complex)
     D.ws = np.asarray(D.ws, dtype=float).ravel()
@@ -199,13 +178,13 @@ def from_matlab(AMIS, ui=None):
     return obj
 
 
-def load_mat(path, ui=None):
+def load_mat(path, ui=None, cls=None):
     """Load a MATLAB restart file containing the struct AMIS (or D, M, S)."""
     d = scipy.io.loadmat(str(path), squeeze_me=True, struct_as_record=False)
     if 'AMIS' in d:
-        return from_matlab(d['AMIS'], ui)
+        return from_matlab(d['AMIS'], ui, cls)
     if all(k in d for k in ('D', 'M', 'S')):  # saved with save(...,'-struct','AMIS')
-        return from_matlab(_Wrap(D=d['D'], M=d['M'], S=d['S']), ui)
+        return from_matlab(_Wrap(D=d['D'], M=d['M'], S=d['S']), ui, cls)
     if 'AMID' in d or any(k.startswith('__function_workspace') for k in d):
         raise ValueError(
             f'{os.path.basename(str(path))} contains a MATLAB AMIOBJ object, which cannot be read '
@@ -223,10 +202,12 @@ class _Wrap:
         self.__dict__.update(kw)
 
 
-def ami_restart(path=None, gui=True, ui=None, block=None):
+def ami_restart(path=None, gui=True, ui=None, block=None, cls=None):
     """Restart AMI from a file saved with AMIOBJ.save (.pkl) or save_mat / the
     MATLAB ami_save.m (.mat).  Opens a file dialog if path is None (GUI only)."""
     from .ami import AMIOBJ
+    if cls is None:
+        cls = AMIOBJ
     if ui is None:
         if gui:
             from .gui import QtUI
@@ -242,9 +223,9 @@ def ami_restart(path=None, gui=True, ui=None, block=None):
             return None
     path = str(path)
     if path.lower().endswith('.mat'):
-        obj = load_mat(path, ui)
+        obj = load_mat(path, ui, cls)
     else:
-        obj = AMIOBJ.load(path, ui)
+        obj = cls.load(path, ui)
     ui.plot_main(None, None, 'init')
     if obj.n_modes and 'X_model' in obj.M:
         obj.V.title_str = 'Composite of Residual and Original Data'

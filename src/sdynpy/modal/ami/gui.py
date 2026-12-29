@@ -13,7 +13,7 @@ import sys
 import traceback
 
 import numpy as np
-from matplotlib.backends.qt_compat import QtCore, QtGui, QtWidgets
+from qtpy import QtCore, QtGui, QtWidgets
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg, NavigationToolbar2QT
 from matplotlib.figure import Figure
 
@@ -31,7 +31,7 @@ def get_app():
     """Return the QApplication, creating one if needed."""
     app = QtWidgets.QApplication.instance()
     if app is None:
-        app = QtWidgets.QApplication(sys.argv[:1] or ['amip'])
+        app = QtWidgets.QApplication(sys.argv[:1] or ["sdynpy"])
     return app
 
 
@@ -214,6 +214,7 @@ class AMIMainWindow(QtWidgets.QMainWindow):
         add('View FRFs', ui.view_frfs, sep=True, action=False)
         add('View CMIF', ui.view_cmif, action=False)
         add('View CompDPs', ui.view_compdps, action=False)
+        add('Plot Shapes on Geometry', ui.plot_shapes_on_geometry, action=False)
         add('Finished', ui.finished, sep=True, action=False)
         add('Save', ui.save_dialog, sep=True, action=False)
         self.action_widgets_menu = acts
@@ -472,6 +473,20 @@ class QtUI(AMIUI):
         plotting.compdps_plot(w.figure.add_subplot(1, 1, 1), self.obj)
         w.show()
         w.draw()
+
+    def plot_shapes_on_geometry(self):
+        """AMI-Menu > Plot Shapes on Geometry: animate the identified modes on the
+        test geometry (only for sdpy.AMI objects, which know the coordinates)."""
+        plot = getattr(self.obj, 'plot_shapes', None)
+        if plot is None:
+            self.status('Plotting shapes on a geometry needs AMI started from SDynPy data '
+                        '(sdpy.AMI_GUI with a TransferFunctionArray).')
+            return
+        try:
+            self.windows['AMI - Shapes on Geometry'] = plot()
+        except (ValueError, NotImplementedError) as error:
+            self.status(str(error))
+            self.log(str(error))
 
     def finished(self):
         """AMI-Menu > Finished: hand control back to the calling script."""

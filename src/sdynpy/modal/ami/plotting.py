@@ -7,8 +7,7 @@ the Qt GUI and off-screen in tests.
 import numpy as np
 from matplotlib import cm, rcParams
 
-from byusdrg import LMS_sum_FRFs, CMIF
-from .utils import comp_frf, mfrfcond, sum_modes, as3d
+from .utils import comp_frf, mfrfcond, sum_modes, as3d, lms_sum_frfs, cmif
 from .models import ss_model
 
 GRAY = (0.3, 0.3, 0.3)
@@ -114,7 +113,7 @@ def main_plot(ax1, ax2, obj, plot_what, fit_band, ptype):
 
     ax2.cla()
     if ptype == 'init':
-        Hs = LMS_sum_FRFs(D.H)
+        Hs = lms_sum_frfs(D.H)
         ax2.plot(Hs.real, Hs.imag)
         _nyq_labels(ax2, 'Complex Sum(abs) FRFs')
     elif ptype == 'sub':
@@ -134,7 +133,7 @@ def main_plot(ax1, ax2, obj, plot_what, fit_band, ptype):
         Xf = model_sum(obj)
         if ptype == 'lrur' or _lrur_mir(obj):
             Xf = Xf + M.X_LRUR
-        Hs, Hs_fit = LMS_sum_FRFs(D.H), LMS_sum_FRFs(Xf)
+        Hs, Hs_fit = lms_sum_frfs(D.H), lms_sum_frfs(Xf)
         ax2.plot(Hs.real, Hs.imag, label='Data')
         ax2.plot(Hs_fit.real, Hs_fit.imag, '.:', label='Fit')
         _nyq_labels(ax2, 'Complex Sum(abs) FRFs')
@@ -233,7 +232,7 @@ def isol_resid_plot(fig, obj, k):
 
 def cmif_plot(ax, obj):
     """CMIF of the data (AMI-Menu > View CMIF)."""
-    S, _, _ = CMIF(np.transpose(obj.D.H, (1, 2, 0)))
+    S = cmif(obj.D.H)
     ax.semilogy(obj.D.wsplot, S)
     ax.grid(True, which='both', alpha=0.3)
     ax.set_xlabel(f'Frequency ({obj.S.flabel})')

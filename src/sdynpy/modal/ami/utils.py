@@ -1,6 +1,6 @@
 """Array helpers for AMI.
 
-Conventions used throughout amip (same as the MATLAB code):
+Conventions used throughout AMI (same as the MATLAB code):
 
 - FRF data ``H`` have shape (Nf, No, Ni): frequency, output, input.
 - Individual modal models have a 4th mode axis: (Nf, No, Ni, Nmodes).
@@ -10,7 +10,6 @@ Conventions used throughout amip (same as the MATLAB code):
 """
 
 import numpy as np
-from byusdrg import compFRF
 
 
 def as3d(X):
@@ -55,11 +54,61 @@ def sum_modes(X):
 
 
 def comp_frf(X):
-    """Composite FRF: mean of abs(X) over all outputs and inputs, shape (Nf,)."""
-    X = np.asarray(X)
-    if X.ndim == 3 and X.shape[2] == 1:
-        X = X[:, :, 0]
-    return np.asarray(compFRF(X)).ravel()
+    """Composite FRF: mean of abs(X) over all outputs and inputs, shape (Nf,).
+
+    Parameters
+    ----------
+    X : ndarray
+        FRFs with shape (Nf,), (Nf, No) or (Nf, No, Ni).
+
+    Returns
+    -------
+    ndarray
+        Composite FRF, shape (Nf,).
+    """
+    X = np.abs(np.asarray(X))
+    if X.ndim == 1:
+        return X
+    return X.reshape(X.shape[0], -1).mean(axis=1)
+
+
+def lms_sum_frfs(H):
+    """Sum the absolute values of the real and imaginary parts of a set of FRFs.
+
+    This forms a composite for Nyquist plots, mapped to the first quadrant
+    (from a communication with Bart Peeters, February 2005).
+
+    Parameters
+    ----------
+    H : ndarray
+        FRFs with shape (Nf,), (Nf, No) or (Nf, No, Ni).
+
+    Returns
+    -------
+    ndarray
+        Complex composite, shape (Nf,).
+    """
+    H = np.asarray(H)
+    if H.ndim == 1:
+        return np.abs(H.real) + 1j * np.abs(H.imag)
+    H = H.reshape(H.shape[0], -1)
+    return np.sum(np.abs(H.real), axis=1) + 1j * np.sum(np.abs(H.imag), axis=1)
+
+
+def cmif(H):
+    """Complex mode indicator function: singular values of H at each frequency.
+
+    Parameters
+    ----------
+    H : ndarray
+        FRFs with shape (Nf, No, Ni) or (Nf, No).
+
+    Returns
+    -------
+    ndarray
+        Singular values, shape (Nf, min(No, Ni)), largest first.
+    """
+    return np.linalg.svd(as3d(H), compute_uv=False)
 
 
 def mfrfcond(H, A_fit):

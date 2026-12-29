@@ -7,7 +7,7 @@ from types import SimpleNamespace
 
 import numpy as np
 
-from byusdrg import res2real
+from ...signal_processing.sdynpy_complex import fit_complex_angle
 from .settings import AMISettings
 from .utils import as3d, comp_frf, hdm
 from .models import ss_model, csd_model
@@ -169,7 +169,10 @@ class AMIOBJ(SubtractionMixin, IsolationMixin):
         shp : ndarray (No, N)
             Complex, unit-normalized mode shapes (columns); use shp.real for
             the real part.  Taken from the first drive point, since AMI forces
-            all shapes to be identical.
+            all shapes to be identical.  Each shape is rotated in the complex
+            plane so that it is as real as possible (total least squares fit of
+            its angle, see
+            :py:func:`sdynpy.signal_processing.sdynpy_complex.fit_complex_angle`).
         res : ndarray (N, No)
             Residues of the proportionally damped system, i.e. the numerators of
             H(w) = sum_k res_k / (-w^2 + 2i*w*zt_k*wn_k + wn_k^2).
@@ -180,7 +183,7 @@ class AMIOBJ(SubtractionMixin, IsolationMixin):
         lam = M.mode_store[:, 2]
         A1 = M.A_store[:, :, 0]
         res = -2 * np.real(np.conj(lam)[:, None] * A1)
-        shp = res2real(A1).T
+        shp = (A1 * np.exp(-1j * fit_complex_angle(A1, axis=1, method='tls'))).T
         shp = shp / np.linalg.norm(shp, axis=0)
         return fn, zt, shp, res
 
@@ -204,7 +207,7 @@ class AMIOBJ(SubtractionMixin, IsolationMixin):
         :meth:`save_mat` / MATLAB ami_save.m (.mat)."""
         if str(path).lower().endswith('.mat'):
             from .io import load_mat
-            return load_mat(path, ui)
+            return load_mat(path, ui, cls=cls)
         with open(path, 'rb') as f:
             d = pickle.load(f)
         obj = cls(ui=AMIUI())
@@ -225,7 +228,7 @@ class AMIOBJ(SubtractionMixin, IsolationMixin):
                 f'modes={self.n_modes}, isolation={self.M.Status.Isol})')
 
 
-def amio(H, ws, settings=None, ui=None, gui=True, block=None, rsps=None, refs=None):
+def amio(H, ws, settings=None, ui=None, gui=True, block=None, rsp_names=None, ref_names=None):
     """Create an AMIOBJ and start AMI (amio.m).
 
     Parameters
@@ -243,9 +246,9 @@ def amio(H, ws, settings=None, ui=None, gui=True, block=None, rsps=None, refs=No
     block : bool, optional
         For the Qt GUI, run the event loop until the window is closed.
         Default: block when not running inside IPython with a Qt event loop.
-    rsps, refs : byusdrg ChannelSet, optional
-        Response/reference channels (from :func:`amip.io.load_uff`); their
-        names and node/direction tables are stored in obj.D.
+    rsp_names, ref_names : list of str, optional
+        Labels of the responses (rows of H) and references (columns of H),
+        e.g. '101X+'.  Stored in obj.D.rsp_names and obj.D.ref_names.
 
     Returns
     -------
@@ -261,10 +264,10 @@ def amio(H, ws, settings=None, ui=None, gui=True, block=None, rsps=None, refs=No
         else:
             ui = AMIUI()
     obj = AMIOBJ(H, ws, settings, ui)
-    for name, ch in (('rsp', rsps), ('ref', refs)):
-        if ch is not None:
-            setattr(obj.D, f'{name}_names', list(ch.name))
-            setattr(obj.D, f'{name}_nodedir', np.asarray(ch.NodeDirMat))
+    if rsp_names is not None:
+        obj.D.rsp_names = [str(name) for name in rsp_names]
+    if ref_names is not None:
+        obj.D.ref_names = [str(name) for name in ref_names]
     ui.plot_main(None, None, 'init')
     if hasattr(ui, 'show'):
         ui.show(block=block)
