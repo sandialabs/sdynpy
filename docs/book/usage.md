@@ -41,6 +41,8 @@ SDynPy can read and write data to the [Universal File Format](https://www.ceas3.
 using the [`sdpy.unv`](#api:sdynpy.fileio.sdynpy_uff) module.  SDynPy can
 currently read the following [`datasets`](#api:sdynpy.fileio.sdynpy_uff_datasets):
 
+* [`15`](#api:sdynpy.fileio.sdynpy_uff_datasets.sdynpy_uff_dataset_15) - Nodes, older format ([`sdpy.NodeArray`](#api:sdynpy.NodeArray))
+* [`18`](#api:sdynpy.fileio.sdynpy_uff_datasets.sdynpy_uff_dataset_18) - Coordinate Systems, older format ([`sdpy.CoordinateSystemArray`](#api:sdynpy.CoordinateSystemArray))
 * [`55`](#api:sdynpy.fileio.sdynpy_uff_datasets.sdynpy_uff_dataset_55) - Data at Nodes ([`sdpy.ShapeArray`](#api:sdynpy.ShapeArray))
 * [`58`](#api:sdynpy.fileio.sdynpy_uff_datasets.sdynpy_uff_dataset_58) - Function at Nodal DOF ([`sdpy.NDDataArray`](#api:sdynpy.NDDataArray))
 * [`82`](#api:sdynpy.fileio.sdynpy_uff_datasets.sdynpy_uff_dataset_82) - Tracelines ([`sdpy.TracelineArray`](#api:sdynpy.TracelineArray))

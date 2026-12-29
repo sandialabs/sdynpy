@@ -67,8 +67,11 @@ class Sdynpy_UFF_Dataset_164:
         # Field 3      -- temperature mode
         #                = 1 - absolute
         #                = 2 - relative
+        #                Some software (e.g. Simcenter Testlab) leaves this
+        #                field blank; it is then stored as None.
         try:
-            ds_164.temperature_mode = int(data[0][30:40])
+            temperature_mode = data[0][30:40].strip()
+            ds_164.temperature_mode = int(temperature_mode) if temperature_mode else None
         except ValueError:
             return UFFReadError('Temperature Mode (record 1 field 3) must be an integer!')
         # Record 2:       FORMAT(3D25.17)
@@ -103,7 +106,8 @@ class Sdynpy_UFF_Dataset_164:
     def write_string(self):
         return ('{:<10}{:<20}{:<10}\n'.format(self.units_code,
                                               self.units_description,
-                                              self.temperature_mode) +
+                                              '' if self.temperature_mode is None
+                                              else self.temperature_mode) +
                 '{:>25.17E}{:>25.17E}{:>25.17E}\n{:>25.17E}\n'.format(self.length_conv,
                                                                       self.force_conv,
                                                                       self.temp_conv,
