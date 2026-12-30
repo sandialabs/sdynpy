@@ -89,6 +89,7 @@ def load_data(frf_file, geometry_file=None, band=None):
     else:
         frfs = sdpy.data.from_unv(read_unv(frf_file, datasets=[58]))
     if band is not None:
+        # Trim data to the band of interest before passing to AMI.
         frfs = frfs.extract_elements_by_abscissa(min(band), max(band))
     n_responses = np.unique(frfs.response_coordinate).size
     n_references = np.unique(frfs.reference_coordinate).size

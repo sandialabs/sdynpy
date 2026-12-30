@@ -68,13 +68,25 @@ def test_wind_turbine(script, no_windows):
     assert geometry.node.size == 68
     assert frfs.shape == (378,)
     assert frfs.abscissa.min() >= 10 and frfs.abscissa.max() <= 80
-    answers = (['No', 'Yes', 'Yes'] * 5 + ['Yes', 'Yes']
-               + ['No', 'Yes', 'Yes'] * 3 + ['No', 'Quit'])
-    ami = sdpy.AMI(frfs, settings(), ui=ScriptedUI(answers), geometry=geometry, transpose=True)
+    # The session in the example: zero two spurious fits, then refit 74.3 Hz as two modes
+    answers = (['No', 'Yes', 'Yes'] * 5 + ['Yes', 'Yes'] + ['No', 'Yes', 'Yes'] * 3
+               + ['No', 'Zero', (15, 23)] + ['No', 'Yes', 'Yes'] + ['No', 'Zero', None]
+               + ['No', 'Yes', 'Yes'] + ['No', 'Quit'] + ['12']
+               + [(72.1, 76.3), 'Yes', '2', 'Yes', 'No'])
+    ui = ScriptedUI(answers)
+    ami = sdpy.AMI(frfs, settings(), ui=ui, geometry=geometry, transpose=True)
     ami.ami_autosub('auto')
     ami.ami_isolate()
+    assert np.allclose(np.sort(ami.shapes().frequency),
+                       [17.52, 18.22, 19.45, 20.79, 21.64, 31.63, 38.19, 52.58, 60.59, 64.20,
+                        71.84, 74.33], atol=0.01)
+    ami.ami_elimmodes()
+    ami.ami_autosub('man')
+    ami.ami_isolate()
+    assert ui._answers == []
     shapes, plot = script.show_results(ami)
-    expected = [17.52, 18.22, 19.45, 20.79, 21.64, 31.63, 38.19, 52.58, 71.83, 74.33]
+    expected = [17.52, 18.22, 19.45, 20.79, 21.64, 31.63, 38.19, 52.58, 60.59, 64.20,
+                71.75, 73.93, 74.60]
     assert np.allclose(shapes.frequency, expected, atol=0.01)
     assert plot == 'plot window'
     # Shapes at all of the hammer locations, every one of which is in the geometry
