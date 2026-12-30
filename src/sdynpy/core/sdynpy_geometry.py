@@ -1787,21 +1787,49 @@ class CoordinateSystemArray(SdynpyArray):
         output_arrays : CoordinateSystemArray
             Coordinate Systems read from unv
 
+        Notes
+        -----
+        Coordinate systems are read from datasets 2420 and 18.  Dataset 18
+        defines each coordinate system relative to a reference coordinate
+        system, so these are converted to the global coordinate system.
+
         """
-        try:
-            datasets = unv_data_dict[2420]
-        except KeyError:
+        datasets_2420 = unv_data_dict.get(2420, [])
+        datasets_18 = unv_data_dict.get(18, [])
+        if len(datasets_2420) + len(datasets_18) == 0:
             if combine:
                 return CoordinateSystemArray(0)
             else:
                 return []
         output_arrays = []
-        for dataset in datasets:
+        known_matrices = {}
+        for dataset in datasets_2420:
             output_arrays.append(coordinate_system_array(dataset.cs_labels,
                                                          dataset.cs_names,
                                                          dataset.cs_colors,
                                                          dataset.cs_types,
                                                          dataset.cs_matrices))
+            known_matrices.update(zip(np.asarray(dataset.cs_labels).tolist(),
+                                      np.asarray(dataset.cs_matrices)))
+        for dataset in datasets_18:
+            matrices = dataset.global_matrices(known_matrices)
+            # Some software writes the same coordinate system more than once;
+            # keep the last definition of each, as later definitions replace
+            # earlier ones.
+            labels = dataset.cs_labels
+            keep = np.array([index for index, label in enumerate(labels)
+                             if label not in labels[index + 1:]], dtype=int)
+            for label in np.unique(labels[np.setdiff1d(np.arange(labels.size), keep)]):
+                duplicates = labels == label
+                if not np.allclose(matrices[duplicates], matrices[duplicates][-1]):
+                    print('Warning: Coordinate System {:} is defined more than once in dataset 18 '
+                          'with different definitions.  Using the last one.'.format(label))
+            output_arrays.append(coordinate_system_array(labels[keep],
+                                                         [dataset.cs_names[index] for index in keep],
+                                                         dataset.cs_colors[keep],
+                                                         dataset.cs_types[keep],
+                                                         matrices[keep]))
+            known_matrices.update(zip(labels[keep].tolist(), matrices[keep]))
         if combine:
             output_arrays = np.concatenate(output_arrays)
         return output_arrays
@@ -2266,10 +2294,13 @@ class NodeArray(SdynpyArray):
         output_arrays : NodeArray
             Nodes read from unv
 
+        Notes
+        -----
+        Nodes are read from datasets 2411 and 15.
+
         """
-        try:
-            datasets = unv_data_dict[2411]
-        except KeyError:
+        datasets = unv_data_dict.get(2411, []) + unv_data_dict.get(15, [])
+        if len(datasets) == 0:
             if combine:
                 return NodeArray(0)
             else:

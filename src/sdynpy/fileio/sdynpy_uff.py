@@ -197,6 +197,8 @@ def write_uff_line(data, format_specs, fill_line=True):
 # and write command, import it here, then add it to the dataset dictionary
 # using the dataset number as the key.
 
+from .sdynpy_uff_datasets import sdynpy_uff_dataset_15 as dataset_15  # noqa: E402
+from .sdynpy_uff_datasets import sdynpy_uff_dataset_18 as dataset_18  # noqa: E402
 from .sdynpy_uff_datasets import sdynpy_uff_dataset_55 as dataset_55  # noqa: E402
 from .sdynpy_uff_datasets import sdynpy_uff_dataset_58 as dataset_58  # noqa: E402
 from .sdynpy_uff_datasets import sdynpy_uff_dataset_82 as dataset_82  # noqa: E402
@@ -208,7 +210,9 @@ from .sdynpy_uff_datasets import sdynpy_uff_dataset_2411 as dataset_2411  # noqa
 from .sdynpy_uff_datasets import sdynpy_uff_dataset_2412 as dataset_2412  # noqa: E402
 from .sdynpy_uff_datasets import sdynpy_uff_dataset_2420 as dataset_2420  # noqa: E402
 
-dataset_dict = {55: dataset_55,
+dataset_dict = {15: dataset_15,
+                18: dataset_18,
+                55: dataset_55,
                 58: dataset_58,
                 82: dataset_82,
                 151: dataset_151,
